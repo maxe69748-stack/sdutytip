@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StudAI — ผู้ช่วยการเรียนอัจฉริยะ</title>
+<link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&family=Sarabun:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --card: #1a2235;
+    --border: #1e2d45;
+    --accent: #3b82f6;
+    --accent2: #06b6d4;
+    --accent3: #8b5cf6;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --success: #10b981;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── STARS BG ── */
+  .stars {
+    position: fixed; inset: 0; pointer-events: none; z-index: 0;
+    background: radial-gradient(ellipse at 20% 50%, rgba(59,130,246,0.08) 0%, transparent 60%),
+                radial-gradient(ellipse at 80% 20%, rgba(139,92,246,0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 60% 80%, rgba(6,182,212,0.06) 0%, transparent 40%);
+  }
+
+  /* ── LOGIN SCREEN ── */
+  #loginScreen {
+    position: fixed; inset: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--bg);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+  #loginScreen.hidden { opacity: 0; transform: scale(1.05); pointer-events: none; }
+
+  .login-box {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 48px 40px;
+    width: 100%; max-width: 420px;
+    position: relative;
+    box-shadow: 0 0 60px rgba(59,130,246,0.12);
+    animation: slideUp 0.6s cubic-bezier(.22,1,.36,1);
+  }
+
+  @keyframes slideUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .login-logo {
+    text-align: center; margin-bottom: 32px;
+  }
+  .login-logo .logo-icon {
+    width: 64px; height: 64px; border-radius: 18px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    display: inline-flex; align-items: center; justify-content: center;
+    font-size: 30px; margin-bottom: 12px;
+    box-shadow: 0 0 30px rgba(59,130,246,0.4);
+  }
+  .login-logo h1 {
+    font-family: 'Prompt', sans-serif;
+    font-size: 28px; font-weight: 700;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .login-logo p { color: var(--muted); font-size: 14px; margin-top: 4px; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .form-group input {
+    width: 100%; padding: 12px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-size: 15px; font-family: 'Sarabun', sans-serif;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .form-group input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+  }
+
+  .btn-primary {
+    width: 100%; padding: 13px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none; border-radius: 12px;
+    color: #fff; font-size: 16px; font-family: 'Prompt', sans-serif;
+    font-weight: 600; cursor: pointer; margin-top: 8px;
+    transition: opacity 0.2s, transform 0.1s;
+    box-shadow: 0 4px 20px rgba(59,130,246,0.3);
+  }
+  .btn-primary:hover { opacity: 0.9; transform: translateY(-1px); }
+  .btn-primary:active { transform: translateY(0); }
+
+  .login-toggle { text-align: center; margin-top: 16px; font-size: 13px; color: var(--muted); }
+  .login-toggle span { color: var(--accent); cursor: pointer; font-weight: 500; }
+  .login-toggle span:hover { text-decoration: underline; }
+
+  /* ── MAIN APP ── */
+  #app { display: none; position: relative; z-index: 1; }
+  #app.visible { display: flex; min-height: 100vh; }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 240px; min-height: 100vh;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    position: fixed; left: 0; top: 0; bottom: 0;
+    z-index: 50;
+  }
+
+  .sidebar-logo {
+    padding: 24px 20px;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .sidebar-logo .logo-sm {
+    width: 38px; height: 38px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+  .sidebar-logo span {
+    font-family: 'Prompt', sans-serif; font-weight: 700; font-size: 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+
+  .sidebar-nav { padding: 16px 12px; flex: 1; }
+  .nav-label { font-size: 11px; color: var(--muted); text-transform: uppercase;
+    letter-spacing: 1px; padding: 0 8px; margin-bottom: 8px; margin-top: 16px; }
+
+  .nav-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    font-size: 14px; color: var(--muted);
+    transition: background 0.2s, color 0.2s;
+    margin-bottom: 2px;
+  }
+  .nav-item:hover { background: var(--card); color: var(--text); }
+  .nav-item.active { background: rgba(59,130,246,0.15); color: var(--accent); }
+  .nav-item .icon { font-size: 18px; width: 22px; text-align: center; }
+
+  .sidebar-user {
+    padding: 16px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .avatar {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px; font-weight: 600; color: #fff; flex-shrink: 0;
+  }
+  .user-info { flex: 1; min-width: 0; }
+  .user-name { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .user-role { font-size: 11px; color: var(--muted); }
+  .logout-btn { font-size: 16px; cursor: pointer; color: var(--muted); }
+  .logout-btn:hover { color: #ef4444; }
+
+  /* ── MAIN CONTENT ── */
+  .main { margin-left: 240px; flex: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+  .topbar {
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(17,24,39,0.8); backdrop-filter: blur(10px);
+    position: sticky; top: 0; z-index: 40;
+  }
+  .topbar h2 { font-family: 'Prompt', sans-serif; font-size: 20px; font-weight: 600; }
+  .topbar-badge {
+    background: rgba(59,130,246,0.15); color: var(--accent);
+    padding: 4px 12px; border-radius: 20px; font-size: 12px; font-weight: 500;
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; padding: 32px; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+
+  /* DASHBOARD */
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 32px; }
+  .stat-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px;
+    display: flex; align-items: center; gap: 16px;
+  }
+  .stat-icon {
+    width: 48px; height: 48px; border-radius: 12px;
+    display: flex; align-items: center; justify-content: center; font-size: 22px;
+  }
+  .stat-icon.blue { background: rgba(59,130,246,0.15); }
+  .stat-icon.purple { background: rgba(139,92,246,0.15); }
+  .stat-icon.cyan { background: rgba(6,182,212,0.15); }
+  .stat-num { font-family: 'Prompt', sans-serif; font-size: 28px; font-weight: 700; line-height: 1; }
+  .stat-label { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+  .quick-actions { margin-bottom: 32px; }
+  .section-title { font-family: 'Prompt', sans-serif; font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+  .actions-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .action-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 24px; cursor: pointer;
+    transition: border-color 0.2s, transform 0.2s, box-shadow 0.2s;
+    text-align: center;
+  }
+  .action-card:hover {
+    border-color: var(--accent); transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(59,130,246,0.12);
+  }
+  .action-card .a-icon { font-size: 32px; margin-bottom: 12px; }
+  .action-card h3 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+  .action-card p { font-size: 12px; color: var(--muted); }
+
+  /* AI TUTOR */
+  .chat-container {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; display: flex; flex-direction: column;
+    height: calc(100vh - 200px);
+  }
+  .chat-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .ai-avatar {
+    width: 36px; height: 36px; border-radius: 10px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    display: flex; align-items: center; justify-content: center; font-size: 16px;
+  }
+  .ai-info h3 { font-size: 14px; font-weight: 600; }
+  .ai-status { font-size: 11px; color: var(--success); display: flex; align-items: center; gap: 4px; }
+  .ai-status::before { content: '●'; font-size: 8px; }
+
+  .chat-messages {
+    flex: 1; overflow-y: auto; padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+    scrollbar-width: thin; scrollbar-color: var(--border) transparent;
+  }
+
+  .message { display: flex; gap: 10px; max-width: 75%; }
+  .message.user { flex-direction: row-reverse; align-self: flex-end; }
+  .message.ai { align-self: flex-start; }
+
+  .msg-bubble {
+    padding: 12px 16px; border-radius: 16px;
+    font-size: 14px; line-height: 1.6;
+  }
+  .message.ai .msg-bubble {
+    background: var(--surface); border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+  }
+  .message.user .msg-bubble {
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    color: #fff; border-bottom-right-radius: 4px;
+  }
+
+  .chat-input-area {
+    padding: 16px 20px; border-top: 1px solid var(--border);
+    display: flex; gap: 10px; align-items: flex-end;
+  }
+  .chat-input-area textarea {
+    flex: 1; padding: 12px 16px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text);
+    font-family: 'Sarabun', sans-serif; font-size: 14px;
+    resize: none; outline: none; max-height: 120px;
+    transition: border-color 0.2s;
+  }
+  .chat-input-area textarea:focus { border-color: var(--accent); }
+  .send-btn {
+    width: 44px; height: 44px; border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none; color: #fff; font-size: 18px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: opacity 0.2s, transform 0.1s;
+    flex-shrink: 0;
+  }
+  .send-btn:hover { opacity: 0.9; transform: scale(1.05); }
+
+  /* LOADING DOT */
+  .typing { display: flex; gap: 4px; align-items: center; padding: 4px 0; }
+  .typing span {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--muted); animation: bounce 1.2s infinite;
+  }
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-8px); }
+  }
+
+  /* FLASHCARD */
+  .flashcard-controls {
+    display: flex; gap: 12px; margin-bottom: 24px; align-items: flex-end;
+  }
+  .flashcard-controls textarea {
+    flex: 1; padding: 12px 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text);
+    font-family: 'Sarabun', sans-serif; font-size: 14px;
+    resize: none; outline: none; min-height: 80px;
+  }
+  .flashcard-controls textarea:focus { border-color: var(--accent); }
+  .gen-btn {
+    padding: 12px 20px; height: 44px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none; border-radius: 12px;
+    color: #fff; font-family: 'Prompt', sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+    white-space: nowrap; transition: opacity 0.2s;
+  }
+  .gen-btn:hover { opacity: 0.9; }
+
+  .cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .flash-card {
+    perspective: 1000px; height: 160px; cursor: pointer;
+  }
+  .flash-inner {
+    width: 100%; height: 100%; position: relative;
+    transform-style: preserve-3d; transition: transform 0.5s cubic-bezier(.4,0,.2,1);
+    border-radius: 16px;
+  }
+  .flash-card.flipped .flash-inner { transform: rotateY(180deg); }
+  .flash-front, .flash-back {
+    position: absolute; inset: 0;
+    border-radius: 16px; padding: 20px;
+    display: flex; flex-direction: column; justify-content: center;
+    backface-visibility: hidden;
+    border: 1px solid var(--border);
+  }
+  .flash-front {
+    background: var(--card);
+  }
+  .flash-back {
+    background: linear-gradient(135deg, rgba(59,130,246,0.15), rgba(139,92,246,0.15));
+    border-color: rgba(59,130,246,0.3);
+    transform: rotateY(180deg);
+  }
+  .flash-q { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .flash-text { font-size: 15px; font-weight: 500; line-height: 1.5; }
+  .flash-hint { font-size: 11px; color: var(--muted); margin-top: 8px; }
+
+  /* NOTES */
+  .notes-toolbar {
+    display: flex; gap: 10px; margin-bottom: 20px; align-items: center;
+  }
+  .notes-toolbar input {
+    flex: 1; padding: 10px 16px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'Sarabun', sans-serif; font-size: 14px; outline: none;
+  }
+  .notes-toolbar input:focus { border-color: var(--accent); }
+  .add-note-btn {
+    padding: 10px 18px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none; border-radius: 10px;
+    color: #fff; font-family: 'Prompt', sans-serif;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+
+  .notes-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; }
+  .note-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 20px; position: relative;
+  }
+  .note-card h3 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .note-card p { font-size: 13px; color: var(--muted); line-height: 1.6; }
+  .note-date { font-size: 11px; color: var(--border); margin-top: 12px; }
+  .note-del {
+    position: absolute; top: 12px; right: 12px;
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 16px; opacity: 0; transition: opacity 0.2s;
+  }
+  .note-card:hover .note-del { opacity: 1; }
+  .note-del:hover { color: #ef4444; }
+
+  /* Note Modal */
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.7);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 200; backdrop-filter: blur(4px);
+    opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+  .modal-overlay.show { opacity: 1; pointer-events: all; }
+  .modal {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 20px; padding: 32px; width: 100%; max-width: 480px;
+    transform: translateY(20px); transition: transform 0.2s;
+  }
+  .modal-overlay.show .modal { transform: translateY(0); }
+  .modal h3 { font-family: 'Prompt', sans-serif; font-size: 18px; margin-bottom: 20px; }
+  .modal input, .modal textarea {
+    width: 100%; padding: 12px 16px; margin-bottom: 12px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'Sarabun', sans-serif; font-size: 14px; outline: none;
+  }
+  .modal textarea { min-height: 120px; resize: none; }
+  .modal input:focus, .modal textarea:focus { border-color: var(--accent); }
+  .modal-btns { display: flex; gap: 10px; justify-content: flex-end; margin-top: 4px; }
+  .btn-cancel {
+    padding: 10px 20px; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 10px;
+    color: var(--muted); cursor: pointer; font-family: 'Sarabun', sans-serif;
+  }
+  .btn-save {
+    padding: 10px 20px;
+    background: linear-gradient(135deg, var(--accent), var(--accent3));
+    border: none; border-radius: 10px;
+    color: #fff; font-family: 'Prompt', sans-serif; font-weight: 600; cursor: pointer;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 20px;
+    font-size: 14px; z-index: 999;
+    transform: translateY(80px); opacity: 0;
+    transition: transform 0.3s, opacity 0.3s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<!-- ══ LOGIN ══ -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="logo-icon">🎓</div>
+      <h1>StudAI</h1>
+      <p>ผู้ช่วยการเรียนอัจฉริยะ</p>
+    </div>
+    <div id="loginForm">
+      <div class="form-group">
+        <label>อีเมล</label>
+        <input type="email" id="loginEmail" placeholder="example@email.com">
+      </div>
+      <div class="form-group">
+        <label>รหัสผ่าน</label>
+        <input type="password" id="loginPass" placeholder="••••••••">
+      </div>
+      <button class="btn-primary" onclick="doLogin()">เข้าสู่ระบบ</button>
+      <div class="login-toggle">ยังไม่มีบัญชี? <span onclick="toggleRegister()">สมัครสมาชิก</span></div>
+    </div>
+    <div id="registerForm" style="display:none">
+      <div class="form-group">
+        <label>ชื่อ-นามสกุล</label>
+        <input type="text" id="regName" placeholder="ชื่อของคุณ">
+      </div>
+      <div class="form-group">
+        <label>อีเมล</label>
+        <input type="email" id="regEmail" placeholder="example@email.com">
+      </div>
+      <div class="form-group">
+        <label>รหัสผ่าน</label>
+        <input type="password" id="regPass" placeholder="••••••••">
+      </div>
+      <button class="btn-primary" onclick="doRegister()">สมัครสมาชิก</button>
+      <div class="login-toggle">มีบัญชีแล้ว? <span onclick="toggleRegister()">เข้าสู่ระบบ</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app">
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-sm">🎓</div>
+      <span>StudAI</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-label">เมนูหลัก</div>
+      <div class="nav-item active" onclick="showPage('dashboard', this)">
+        <span class="icon">🏠</span> Dashboard
+      </div>
+      <div class="nav-item" onclick="showPage('tutor', this)">
+        <span class="icon">🤖</span> AI ติวเตอร์
+      </div>
+      <div class="nav-item" onclick="showPage('flashcard', this)">
+        <span class="icon">🃏</span> Flashcard
+      </div>
+      <div class="nav-item" onclick="showPage('notes', this)">
+        <span class="icon">📝</span> คลังโน้ต
+      </div>
+    </nav>
+    <div class="sidebar-user">
+      <div class="avatar" id="sideAvatar">น</div>
+      <div class="user-info">
+        <div class="user-name" id="sideUserName">นักเรียน</div>
+        <div class="user-role">นักศึกษา</div>
+      </div>
+      <div class="logout-btn" onclick="doLogout()" title="ออกจากระบบ">⏻</div>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="main">
+    <div class="topbar">
+      <h2 id="pageTitle">Dashboard</h2>
+      <span class="topbar-badge">StudAI Beta</span>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-icon blue">💬</div>
+          <div>
+            <div class="stat-num" id="statChat">0</div>
+            <div class="stat-label">คำถามที่ถามแล้ว</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon purple">🃏</div>
+          <div>
+            <div class="stat-num" id="statCards">0</div>
+            <div class="stat-label">Flashcard ทั้งหมด</div>
+          </div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-icon cyan">📝</div>
+          <div>
+            <div class="stat-num" id="statNotes">0</div>
+            <div class="stat-label">โน้ตที่บันทึก</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="quick-actions">
+        <div class="section-title">เริ่มเรียนได้เลย</div>
+        <div class="actions-grid">
+          <div class="action-card" onclick="showPage('tutor', document.querySelectorAll('.nav-item')[1])">
+            <div class="a-icon">🤖</div>
+            <h3>AI ติวเตอร์</h3>
+            <p>ถามได้ทุกวิชา ทุกเวลา</p>
+          </div>
+          <div class="action-card" onclick="showPage('flashcard', document.querySelectorAll('.nav-item')[2])">
+            <div class="a-icon">🃏</div>
+            <h3>สร้าง Flashcard</h3>
+            <p>AI สร้างการ์ดให้อัตโนมัติ</p>
+          </div>
+          <div class="action-card" onclick="showPage('notes', document.querySelectorAll('.nav-item')[3])">
+            <div class="a-icon">📝</div>
+            <h3>บันทึกโน้ต</h3>
+            <p>เก็บสรุปเนื้อหาของคุณ</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-title">💡 เคล็ดลับการใช้งาน</div>
+      <div style="background:var(--card);border:1px solid var(--border);border-radius:16px;padding:20px;font-size:14px;color:var(--muted);line-height:1.8;">
+        🔹 ถาม AI ติวเตอร์ได้ทุกวิชา เช่น คณิตศาสตร์ วิทยาศาสตร์ ภาษาอังกฤษ<br>
+        🔹 วางเนื้อหาที่ต้องการ แล้วให้ AI สร้าง Flashcard ให้อัตโนมัติ<br>
+        🔹 บันทึกสรุปเนื้อหาในคลังโน้ตเพื่อทบทวนภายหลัง
+      </div>
+    </div>
+
+    <!-- AI TUTOR -->
+    <div class="page" id="page-tutor">
+      <div class="chat-container">
+        <div class="chat-header">
+          <div class="ai-avatar">🤖</div>
+          <div class="ai-info">
+            <h3>AI ติวเตอร์</h3>
+            <div class="ai-status">พร้อมช่วยเหลือ</div>
+          </div>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+          <div class="message ai">
+            <div class="ai-avatar" style="width:32px;height:32px;font-size:14px;flex-shrink:0">🤖</div>
+            <div class="msg-bubble">สวัสดีครับ! ผมคือ AI ติวเตอร์ของ StudAI 🎓<br>ถามได้เลยนะครับ ไม่ว่าจะเป็นวิชาอะไร จะอธิบายให้เข้าใจง่ายที่สุดเลย!</div>
+          </div>
+        </div>
+        <div class="chat-input-area">
+          <textarea id="chatInput" placeholder="พิมพ์คำถามของคุณที่นี่..." rows="1"
+            onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"
+            oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+          <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLASHCARD -->
+    <div class="page" id="page-flashcard">
+      <div class="flashcard-controls">
+        <textarea id="flashInput" placeholder="วางเนื้อหาที่ต้องการสร้าง Flashcard เช่น &quot;ปฏิกิริยาเคมี คือ กระบวนการที่สารเปลี่ยนแปลงองค์ประกอบ...&quot;"></textarea>
+        <button class="gen-btn" onclick="generateFlashcards()">✨ สร้างการ์ด</button>
+      </div>
+      <div class="cards-grid" id="cardsGrid">
+        <!-- demo cards -->
+      </div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="page" id="page-notes">
+      <div class="notes-toolbar">
+        <input type="text" id="noteSearch" placeholder="🔍 ค้นหาโน้ต..." oninput="renderNotes()">
+        <button class="add-note-btn" onclick="openNoteModal()">+ เพิ่มโน้ต</button>
+      </div>
+      <div class="notes-grid" id="notesGrid"></div>
+    </div>
+  </main>
+</div>
+
+<!-- Note Modal -->
+<div class="modal-overlay" id="noteModal">
+  <div class="modal">
+    <h3>📝 เพิ่มโน้ตใหม่</h3>
+    <input type="text" id="noteTitle" placeholder="ชื่อโน้ต เช่น สรุปคณิต บทที่ 3">
+    <textarea id="noteContent" placeholder="เนื้อหาโน้ต..."></textarea>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeNoteModal()">ยกเลิก</button>
+      <button class="btn-save" onclick="saveNote()">บันทึก</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ── STATE ──
+let currentUser = null;
+let chatHistory = [];
+let flashcards = [];
+let notes = [];
+let chatCount = 0;
+
+// ── AUTH ──
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  if (!email || !pass) { showToast('⚠️ กรุณากรอกข้อมูลให้ครบ'); return; }
+  const stored = JSON.parse(localStorage.getItem('studai_users') || '{}');
+  if (!stored[email] || stored[email].pass !== pass) {
+    showToast('❌ อีเมลหรือรหัสผ่านไม่ถูกต้อง'); return;
+  }
+  loginUser(stored[email]);
+}
+
+function doRegister() {
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value.trim();
+  if (!name || !email || !pass) { showToast('⚠️ กรุณากรอกข้อมูลให้ครบ'); return; }
+  const stored = JSON.parse(localStorage.getItem('studai_users') || '{}');
+  if (stored[email]) { showToast('⚠️ อีเมลนี้ถูกใช้แล้ว'); return; }
+  stored[email] = { name, email, pass };
+  localStorage.setItem('studai_users', JSON.stringify(stored));
+  loginUser({ name, email });
+}
+
+function loginUser(user) {
+  currentUser = user;
+  localStorage.setItem('studai_session', JSON.stringify(user));
+  document.getElementById('sideUserName').textContent = user.name;
+  document.getElementById('sideAvatar').textContent = user.name[0].toUpperCase();
+  loadUserData();
+  document.getElementById('loginScreen').classList.add('hidden');
+  document.getElementById('app').classList.add('visible');
+  setTimeout(() => document.getElementById('loginScreen').style.display = 'none', 500);
+  showToast(`🎉 ยินดีต้อนรับ, ${user.name}!`);
+}
+
+function doLogout() {
+  localStorage.removeItem('studai_session');
+  location.reload();
+}
+
+function toggleRegister() {
+  const lf = document.getElementById('loginForm');
+  const rf = document.getElementById('registerForm');
+  lf.style.display = lf.style.display === 'none' ? 'block' : 'none';
+  rf.style.display = rf.style.display === 'none' ? 'block' : 'none';
+}
+
+function loadUserData() {
+  const key = `studai_${currentUser.email}`;
+  const data = JSON.parse(localStorage.getItem(key) || '{}');
+  notes = data.notes || [];
+  flashcards = data.flashcards || [];
+  chatCount = data.chatCount || 0;
+  chatHistory = data.chatHistory || [];
+  renderNotes(); renderFlashcards(); updateStats();
+  if (chatHistory.length) {
+    chatHistory.forEach(m => appendMessage(m.role, m.content, false));
+  }
+}
+
+function saveUserData() {
+  const key = `studai_${currentUser.email}`;
+  localStorage.setItem(key, JSON.stringify({ notes, flashcards, chatCount, chatHistory }));
+  updateStats();
+}
+
+// ── NAVIGATION ──
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  el.classList.add('active');
+  const titles = { dashboard: 'Dashboard', tutor: 'AI ติวเตอร์', flashcard: 'Flashcard', notes: 'คลังโน้ต' };
+  document.getElementById('pageTitle').textContent = titles[id];
+}
+
+// ── STATS ──
+function updateStats() {
+  document.getElementById('statChat').textContent = chatCount;
+  document.getElementById('statCards').textContent = flashcards.length;
+  document.getElementById('statNotes').textContent = notes.length;
+}
+
+// ── CHAT ──
+async function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = ''; input.style.height = 'auto';
+  appendMessage('user', text, true);
+
+  // typing indicator
+  const typingId = 'typing_' + Date.now();
+  const div = document.createElement('div');
+  div.className = 'message ai'; div.id = typingId;
+  div.innerHTML = `<div class="ai-avatar" style="width:32px;height:32px;font-size:14px;flex-shrink:0">🤖</div>
+    <div class="msg-bubble"><div class="typing"><span></span><span></span><span></span></div></div>`;
+  document.getElementById('chatMessages').appendChild(div);
+  scrollChat();
+
+  try {
+    const messages = chatHistory.map(m => ({ role: m.role, content: m.content }));
+    messages.push({ role: 'user', content: text });
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'คุณคือ AI ติวเตอร์ที่ช่วยนักเรียนไทย อธิบายเนื้อหาอย่างเป็นมิตร เข้าใจง่าย ใช้ภาษาไทยเป็นหลัก ถ้าตอบเรื่องวิชาการให้ยกตัวอย่างประกอบ',
+        messages
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.[0]?.text || 'ขอโทษครับ ไม่สามารถตอบได้ในขณะนี้';
+    document.getElementById(typingId)?.remove();
+    appendMessage('assistant', reply, true);
+    chatCount++;
+    saveUserData();
+  } catch (e) {
+    document.getElementById(typingId)?.remove();
+    appendMessage('assistant', '⚠️ เกิดข้อผิดพลาดในการเชื่อมต่อ AI กรุณาลองใหม่อีกครั้ง', true);
+  }
+}
+
+function appendMessage(role, content, save = true) {
+  const wrap = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'message ' + (role === 'user' ? 'user' : 'ai');
+  const icon = role === 'user' ? '' : `<div class="ai-avatar" style="width:32px;height:32px;font-size:14px;flex-shrink:0">🤖</div>`;
+  div.innerHTML = `${icon}<div class="msg-bubble">${content.replace(/\n/g,'<br>')}</div>`;
+  wrap.appendChild(div); scrollChat();
+  if (save && role !== 'system') {
+    chatHistory.push({ role: role === 'assistant' ? 'assistant' : 'user', content });
+    if (chatHistory.length > 40) chatHistory = chatHistory.slice(-40);
+  }
+}
+
+function scrollChat() {
+  const c = document.getElementById('chatMessages');
+  c.scrollTop = c.scrollHeight;
+}
+
+// ── FLASHCARD ──
+async function generateFlashcards() {
+  const text = document.getElementById('flashInput').value.trim();
+  if (!text) { showToast('⚠️ กรุณาใส่เนื้อหาก่อน'); return; }
+  showToast('⏳ กำลังสร้าง Flashcard...');
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        system: 'สร้าง flashcard จากเนื้อหา ตอบเป็น JSON array เท่านั้น ไม่มีข้อความอื่น รูปแบบ: [{"q":"คำถาม","a":"คำตอบ"}] สร้าง 4-6 การ์ด',
+        messages: [{ role: 'user', content: text }]
+      })
+    });
+    const data = await res.json();
+    let raw = data.content?.[0]?.text || '[]';
+    raw = raw.replace(/```json|```/g, '').trim();
+    const cards = JSON.parse(raw);
+    cards.forEach(c => flashcards.push({ id: Date.now() + Math.random(), q: c.q, a: c.a }));
+    saveUserData(); renderFlashcards();
+    document.getElementById('flashInput').value = '';
+    showToast('✅ สร้าง Flashcard สำเร็จ!');
+  } catch (e) {
+    showToast('❌ เกิดข้อผิดพลาด ลองใหม่อีกครั้ง');
+  }
+}
+
+function renderFlashcards() {
+  const grid = document.getElementById('cardsGrid');
+  if (!flashcards.length) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:14px;grid-column:1/-1">ยังไม่มี Flashcard — ใส่เนื้อหาแล้วกด ✨ สร้างการ์ด</div>';
+    return;
+  }
+  grid.innerHTML = flashcards.map((c, i) => `
+    <div class="flash-card" onclick="this.classList.toggle('flipped')">
+      <div class="flash-inner">
+        <div class="flash-front">
+          <div class="flash-q">คำถาม</div>
+          <div class="flash-text">${c.q}</div>
+          <div class="flash-hint">👆 คลิกเพื่อดูคำตอบ</div>
+        </div>
+        <div class="flash-back">
+          <div class="flash-q">คำตอบ</div>
+          <div class="flash-text">${c.a}</div>
+          <div class="flash-hint" onclick="event.stopPropagation();deleteCard(${i})" style="cursor:pointer;color:#ef4444">🗑 ลบ</div>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function deleteCard(i) {
+  flashcards.splice(i, 1);
+  saveUserData(); renderFlashcards();
+  showToast('🗑 ลบการ์ดแล้ว');
+}
+
+// ── NOTES ──
+function openNoteModal() {
+  document.getElementById('noteTitle').value = '';
+  document.getElementById('noteContent').value = '';
+  document.getElementById('noteModal').classList.add('show');
+}
+function closeNoteModal() { document.getElementById('noteModal').classList.remove('show'); }
+
+function saveNote() {
+  const t = document.getElementById('noteTitle').value.trim();
+  const c = document.getElementById('noteContent').value.trim();
+  if (!t || !c) { showToast('⚠️ กรุณากรอกชื่อและเนื้อหา'); return; }
+  notes.unshift({ id: Date.now(), title: t, content: c, date: new Date().toLocaleDateString('th-TH') });
+  saveUserData(); renderNotes(); closeNoteModal();
+  showToast('✅ บันทึกโน้ตแล้ว!');
+}
+
+function renderNotes() {
+  const q = document.getElementById('noteSearch')?.value.toLowerCase() || '';
+  const filtered = notes.filter(n => n.title.toLowerCase().includes(q) || n.content.toLowerCase().includes(q));
+  const grid = document.getElementById('notesGrid');
+  if (!filtered.length) {
+    grid.innerHTML = '<div style="color:var(--muted);font-size:14px">ยังไม่มีโน้ต — กด + เพิ่มโน้ต เพื่อเริ่มต้น</div>';
+    return;
+  }
+  grid.innerHTML = filtered.map(n => `
+    <div class="note-card">
+      <button class="note-del" onclick="deleteNote(${n.id})">✕</button>
+      <h3>${n.title}</h3>
+      <p>${n.content.length > 120 ? n.content.slice(0,120) + '...' : n.content}</p>
+      <div class="note-date">${n.date}</div>
+    </div>
+  `).join('');
+}
+
+function deleteNote(id) {
+  notes = notes.filter(n => n.id !== id);
+  saveUserData(); renderNotes();
+  showToast('🗑 ลบโน้ตแล้ว');
+}
+
+// ── TOAST ──
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  const session = JSON.parse(localStorage.getItem('studai_session') || 'null');
+  if (session) loginUser(session);
+  else {
+    // demo cards
+    flashcards = [
+      { id:1, q:'ปฏิกิริยาเคมี คืออะไร?', a:'กระบวนการที่สารเคมีเปลี่ยนแปลงองค์ประกอบ ทำให้เกิดสารใหม่' },
+      { id:2, q:'สูตรพื้นที่วงกลม คืออะไร?', a:'A = πr² โดย r คือรัศมีของวงกลม' },
+    ];
+    renderFlashcards();
+    renderNotes();
+  }
+});
+</script>
+</body>
+</html>
